@@ -179,6 +179,7 @@ PRODUCT_COPY_FILES += \
 
 # Wi-Fi
 $(call soong_config_set,wpa_supplicant_8,board_wlan_mediatek_stability,true)
+$(call soong_config_set_bool,mediatek_wifi_hal,use_pre_u_qpr2_struct,true)
 PRODUCT_PACKAGES += \
     android.hardware.wifi-service \
     hostapd \
