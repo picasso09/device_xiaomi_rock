@@ -181,6 +181,7 @@ PRODUCT_PACKAGES += \
     android.hardware.wifi-service \
     hostapd \
     wpa_supplicant \
+    wlan_assistant \
     libwifi-hal-wrapper
 
 PRODUCT_COPY_FILES += \
