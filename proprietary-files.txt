@@ -1784,9 +1784,6 @@ vendor/lib64/libviamipc-ril.so
 vendor/lib64/libwifitest.so
 vendor/lib64/libwpfa.so
 vendor/lib64/vendor.mediatek.hardware.atci@1.0.so
-vendor/lib64/vendor.mediatek.hardware.mtkradioex@2.0.so
-vendor/lib64/vendor.mediatek.hardware.mtkradioex@3.0.so
-
 
 # VO+++
 vendor/bin/rcs_volte_stack
@@ -1893,11 +1890,9 @@ vendor/etc/init/init.wlan_drv.rc
 vendor/etc/init/init.wmt_drv.rc
 vendor/etc/init/netdagent.rc
 vendor/etc/init/tetheroffloadservice.rc
-vendor/lib/vendor.mediatek.hardware.netdagent@1.0.so
 vendor/lib64/libconnfem.so
 vendor/lib64/libforkexecwrap.so
 vendor/lib64/libifcutils_mtk.so
-vendor/lib64/vendor.mediatek.hardware.netdagent@1.0.so
 vendor/lib64/vendor.mediatek.hardware.wifi.hostapd_ext@1.0.so
 
 # Fingerprint
