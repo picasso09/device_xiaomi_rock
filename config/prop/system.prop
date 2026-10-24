@@ -72,3 +72,6 @@ debug.sf.hwc.min.duration=18000000
 # Zygote
 zygote.critical_window.minute=10
 
+# Audio
+ro.config.vc_call_vol_steps=11
+ro.config.vc_call_vol_default=8
