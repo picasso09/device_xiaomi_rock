@@ -55,6 +55,7 @@ ro.kernel.zio=38,108,105,16
 ro.mtk_perf_simple_start_win=1
 ro.mtk_perf_fast_start_win=1
 ro.mtk_perf_response_time=1
+ro.sys.fw.bg_apps_limit=32
 
 # FileSystem UserSpace
 persist.sys.fuse.passthrough.enable=true
