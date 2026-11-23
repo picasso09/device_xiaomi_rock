@@ -42,12 +42,15 @@
             <Alias name="OMX.MTK.AUDIO.DECODER.WMA" />
             <Limit name="channel-count" max="2" />
         </MediaCodec>
+        <!-- c2.mtk.mp3.decoder disabled: C2SoftMtkMp3Dec triggers Scudo misaligned pointer crash on release, crashing media.c2 service -->
+        <!--
         <MediaCodec name="c2.mtk.mp3.decoder" type="audio/mpeg" rank="5">
             <Alias name="OMX.MTK.AUDIO.DECODER.MP3" />
             <Limit name="channel-count" max="2" />
             <Limit name="sample-rate" ranges="8000,11025,12000,16000,22050,24000,32000,44100,48000" />
             <Limit name="bitrate" range="8000-320000" />
         </MediaCodec>
+        -->
         <MediaCodec name="c2.mtk.mpeg4.decoder" type="video/mp4v-es" >
             <Alias name="OMX.MTK.VIDEO.DECODER.MPEG4" />
             <Limit name="size" min="16x16" max="2048x1088" />
@@ -67,6 +70,7 @@
             <Limit name="size" min="64x64" max="2560x1440" />
             <Quirk name="wants-NAL-fragments" />
             <Feature name="adaptive-playback"/>
+            <Feature name="can-swap-width-height" value="1"/>
             <Limit name="concurrent-instances" max="32" />
             <Limit name="performance-point-1920x1088" value="30" />
         </MediaCodec>
@@ -76,6 +80,7 @@
             <Quirk name="wants-NAL-fragments" />
             <Feature name="secure-playback" required="true" />
             <Feature name="adaptive-playback"/>
+            <Feature name="can-swap-width-height" value="1"/>
             <Limit name="concurrent-instances" max="32" />
             <Limit name="performance-point-1920x1088" value="30" />
         </MediaCodec>
@@ -83,6 +88,7 @@
             <Alias name="OMX.MTK.VIDEO.DECODER.HEVC" />
             <Limit name="size" min="16x16" max="2560x1440" />
             <Feature name="adaptive-playback"/>
+            <Feature name="can-swap-width-height" value="1"/>
             <Limit name="concurrent-instances" max="32" />
             <Limit name="performance-point-1920x1088" value="30" />
         </MediaCodec>
@@ -92,6 +98,7 @@
             <Quirk name="wants-NAL-fragments" />
             <Feature name="secure-playback" required="true" />
             <Feature name="adaptive-playback"/>
+            <Feature name="can-swap-width-height" value="1"/>
             <Limit name="concurrent-instances" max="32" />
             <Limit name="performance-point-1920x1088" value="30" />
         </MediaCodec>
@@ -113,6 +120,7 @@
             <Alias name="OMX.MTK.VIDEO.DECODER.VP9" />
             <Limit name="size" min="16x16" max="2560x1440" />
             <Feature name="adaptive-playback"/>
+            <Feature name="can-swap-width-height" value="1"/>
             <Limit name="concurrent-instances" max="32" />
             <Limit name="performance-point-1920x1088" value="30" />
         </MediaCodec>
@@ -122,6 +130,7 @@
             <Quirk name="wants-NAL-fragments" />
             <Feature name="secure-playback" required="true" />
             <Feature name="adaptive-playback"/>
+            <Feature name="can-swap-width-height" value="1"/>
             <Limit name="concurrent-instances" max="32" />
             <Limit name="performance-point-1920x1088" value="30" />
         </MediaCodec>
@@ -148,6 +157,7 @@
             <Limit name="alignment" value="16x16" />
             <Limit name="block-size" value="16x16" />
             <Limit name="concurrent-instances" max="16" />
+            <Feature name="can-swap-width-height" value="1"/>
             <Limit name="performance-point-1920x1088" value="30" />
             <Feature name="special-codec" required="true" />
         </MediaCodec>
@@ -158,6 +168,7 @@
             <Limit name="block-size" value="16x16" />
             <Limit name="quality" range="0-100" default="50" />
             <Limit name="concurrent-instances" max="12" />
+            <Feature name="can-swap-width-height" value="1"/>
             <Feature name="bitrate-modes" value="VBR,CBR,CQ" />
             <Limit name="performance-point-1920x1088" value="30" />
         </MediaCodec>
@@ -168,6 +179,7 @@
             <Limit name="block-size" value="16x16" />
             <Limit name="quality" range="0-100" default="50" />
             <Limit name="concurrent-instances" max="2" />
+            <Feature name="can-swap-width-height" value="1"/>
             <Feature name="bitrate-modes" value="VBR,CBR,CQ" />
             <Limit name="performance-point-1920x1088" value="30" />
         </MediaCodec>
