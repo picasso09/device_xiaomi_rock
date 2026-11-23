@@ -276,11 +276,15 @@ SENSORS_SYMLINKS := \
 	$(TARGET_OUT_VENDOR)/lib64/hw/sensors.$(TARGET_BOARD_PLATFORM).so
 
 # Audio symlinks
-AUDIO_SYMLINKS := \
+AUDIO_PRIMARY_SYMLINKS := \
 	$(TARGET_OUT_VENDOR)/lib/hw/audio.primary.$(TARGET_BOARD_PLATFORM).so \
+	$(TARGET_OUT_VENDOR)/lib64/hw/audio.primary.$(TARGET_BOARD_PLATFORM).so
+
+AUDIO_SUBMIX_SYMLINKS := \
 	$(TARGET_OUT_VENDOR)/lib/hw/audio.r_submix.$(TARGET_BOARD_PLATFORM).so \
-	$(TARGET_OUT_VENDOR)/lib64/hw/audio.primary.$(TARGET_BOARD_PLATFORM).so \
 	$(TARGET_OUT_VENDOR)/lib64/hw/audio.r_submix.$(TARGET_BOARD_PLATFORM).so
+
+AUDIO_SYMLINKS := $(AUDIO_PRIMARY_SYMLINKS) $(AUDIO_SUBMIX_SYMLINKS)
 
 # VPUD symlink
 VPUD_SYMLINKS := \
@@ -298,9 +302,13 @@ $(SENSORS_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
 	$(hide) echo "Linking $@"
 	@ln -sf sensors.mediatek.V2.0.so $@
 
-$(AUDIO_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
+$(AUDIO_PRIMARY_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
 	$(hide) echo "Linking $@"
 	@ln -sf $(subst $(TARGET_BOARD_PLATFORM),mediatek,$(notdir $@)) $@
+
+$(AUDIO_SUBMIX_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
+	$(hide) echo "Linking $@"
+	@ln -sf $(subst $(TARGET_BOARD_PLATFORM),default,$(notdir $@)) $@
 
 $(VPUD_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
 	$(hide) echo "Linking $@"
