@@ -129,7 +129,7 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/lib/libvcodec_oal.so': blob_fixup()
         .clear_symbol_version('__aeabi_memcpy')
         .clear_symbol_version('__aeabi_memset')
-        .clear_symbol_version('__gnu_Unwind_Find_exidx')
+        .clear_symbol_version('__gnu_Unwind_Find_exidx'),
      ('vendor/bin/mnld', 'vendor/lib64/libwpfa.so'): blob_fixup()
         .replace_needed('libmnl.so', 'libmnl_mtk.so'),
 
