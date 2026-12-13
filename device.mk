@@ -321,6 +321,7 @@ PRODUCT_PACKAGES += \
     WifiResOverlayRock \
 
 # Rootdir
+$(call soong_config_set_bool,mediatek_gadget,use_custom_usb_gadget_rc,true)
 PRODUCT_PACKAGES += \
     fstab.mt6789 \
     init.cgroup.rc \
