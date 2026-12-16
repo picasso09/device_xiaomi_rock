@@ -31,7 +31,7 @@ replace_if_foreign() {
 }
 
 # Kernel
-clone_if_missing https://github.com/Asmodeus7999/kernel_xiaomi_rock 5.10 kernel/xiaomi/rock
+clone_if_missing https://github.com/Asmodeus7999/kernel_xiaomi_rock 6.12 kernel/xiaomi/rock
 
 # Vendor
 clone_if_missing https://github.com/Asmodeus7999/proprietary_vendor_xiaomi_rock lineage-23.2 vendor/xiaomi/rock
