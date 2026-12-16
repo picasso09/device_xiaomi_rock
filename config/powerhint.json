@@ -375,6 +375,18 @@
       "Value": "0"
     },
     {
+      "PowerHint": "INTERACTION",
+      "Node": "GPUBlockBoost",
+      "Duration": 1000,
+      "Value": "50"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "MemFreq",
+      "Duration": 1000,
+      "Value": "3200000000"
+    },
+    {
       "PowerHint": "LAUNCH",
       "Node": "CPUBigClusterMinFreq",
       "Duration": 4000,
