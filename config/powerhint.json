@@ -79,7 +79,7 @@
         "44"
       ],
       "ResetOnInit": true,
-      "DefaultIndex": -1,
+      "DefaultIndex": 0,
       "Comments": [
         "[-1] normal",
         "[00*] freq: 1100000, volt: 80000, vsram: 80000, posdiv: 1, vaging: 1875, power: 0",
@@ -373,6 +373,18 @@
       "Node": "ThermalSConfig",
       "Duration": 1000,
       "Value": "0"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "GPUBlockBoost",
+      "Duration": 1000,
+      "Value": "50"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "MemFreq",
+      "Duration": 1000,
+      "Value": "3200000000"
     },
     {
       "PowerHint": "LAUNCH",
