@@ -2,3 +2,6 @@
 type vendor_hal_fingerprint_hwservice_xiaomi, hwservice_manager_type;
 type vendor_hal_hostapd_ext_hwservice, hwservice_manager_type;
 
+# NFC
+type nxpnfc_hwservice, hwservice_manager_type;
+

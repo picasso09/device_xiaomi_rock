@@ -144,7 +144,6 @@ on property:sys.boot_completed=1
 # Console Uart
 on property:sys.boot_completed=1
     stop console
-    setprop ctl.stop console
 
 on init
     insmod /vendor/lib/modules/millet_core.ko

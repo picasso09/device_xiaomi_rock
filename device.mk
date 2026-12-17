@@ -42,6 +42,7 @@ PRODUCT_BUILD_SUPER_PARTITION := false
 
 # VNDK
 PRODUCT_SHIPPING_API_LEVEL := 31
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 
 # Boot animation
 TARGET_SCREEN_HEIGHT := 2400
@@ -85,6 +86,7 @@ PRODUCT_COPY_FILES += \
 
 # Bluetooth
 PRODUCT_PACKAGES += \
+	audio.bluetooth.default \
 	android.hardware.bluetooth.audio-impl \
 	libbluetooth_audio_session \
 	android.hardware.bluetooth@1.1.vendor

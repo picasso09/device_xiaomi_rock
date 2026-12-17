@@ -40,11 +40,6 @@
      vibrator is capable of subtle vibrations -->
     <bool name="config_vibrateOnIconAnimation">true</bool>
 
-    <!-- Whether long press is required to 
-    activate keyguard quick affordance 
-    buttons -->
-    <bool name="config_keyguardQuickAffordanceRequiresLongPress">false</bool> 
-
     <!-- Type of a sensor that provides a 
     low-power estimate of the desired 
     display
@@ -53,9 +48,6 @@
     <string name="doze_brightness_sensor_type" translatable="false">xiaomi.sensor.aod</string>
 
     <!--  Flag to turn on the rendering of the above path or not  -->
-
-    <!-- Preferred max refresh rate at AOD & Ambient Display, if supported by the display. -->
-    <integer name="config_aodMaxRefreshRate">30</integer>
 
     <bool name="config_enableDisplayCutoutProtection">true</bool>
 
@@ -100,12 +92,6 @@
         <item>0</item>
         <item>0</item>
     </integer-array>
-
-    <!-- FPSInfoService FPS node file path -->
-    <string name="config_fpsInfoSysNode" translatable="false">/sys/class/drm/sde-crtc-0/measured_fps</string>
-
-    <!-- Whether show refresh rate QS tile -->
-    <bool name="config_showRefreshRateQsTile">true</bool>
 
     <!-- Whether to show estimate in QS header. Default to false in case there's not enough space -->
     <bool name="config_showBatteryEstimateQSBH">true</bool>

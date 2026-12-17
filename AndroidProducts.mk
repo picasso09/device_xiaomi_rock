@@ -15,9 +15,9 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/aosp_rock.mk
+    $(LOCAL_DIR)/arrow_rock.mk
 
 COMMON_LUNCH_CHOICES := \
-    aosp_rock-user \
-    aosp_rock-userdebug \
-    aosp_rock-eng
+    arrow_rock-user \
+    arrow_rock-userdebug \
+    arrow_rock-eng

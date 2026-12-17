@@ -2,10 +2,6 @@
 /dev/0:0:0:49476                                                                                            u:object_r:teei_rpmb_device:s0
 /dev/block/platform/mtk-\b(msdc|ufs)\b\.0/[0-9]+\.\b(msdc0|ufs0)\b/by-name/logo(_[ab])?                     u:object_r:logo_block_device:s0
 /dev/block/by-name/logo(_[ab])?                                                                             u:object_r:logo_block_device:s0
-/dev/block/by-name/preloader_raw_a                                                                          u:object_r:preloader_raw_block_device:s0
-/dev/block/by-name/preloader_raw_b                                                                          u:object_r:preloader_raw_block_device:s0
-/dev/block/platform/bootdevice/by-name/preloader_raw_a                                                      u:object_r:preloader_raw_block_device:s0
-/dev/block/platform/bootdevice/by-name/preloader_raw_b                                                      u:object_r:preloader_raw_block_device:s0
 
 # Power
 /(vendor|system/vendor)/bin/hw/android\.hardware\.power-service\.xiaomi-libperfmgr                          u:object_r:hal_power_default_exec:s0
@@ -46,11 +42,9 @@
 # Camera
 /persist/camera(/.*)?                                                                                       u:object_r:camera_persist_file:s0
 /mnt/vendor/persist/camera(/.*)?                                                                            u:object_r:camera_persist_file:s0
-/data/vendor/camera(/.*)?                                                                                   u:object_r:vendor_camera_data_file:s0
 
 # Charger
 /(vendor|system/vendor)/bin/hw/vendor.xiaomi.hardware.micharge@1.0-service                                  u:object_r:hal_micharge_default_exec:s0
 
 # NFC
-/dev/nq-nci                                                                                                 u:object_r:nfc_device:s0
 /dev/ttyACM1                                                                                                u:object_r:nfc_device:s0

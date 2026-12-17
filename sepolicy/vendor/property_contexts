@@ -8,7 +8,6 @@ persist.camera.                                         u:object_r:vendor_camera
 persist.vendor.camera.                                  u:object_r:vendor_camera_prop:s0
 persist.vendor.camera.dualcal.state.                    u:object_r:vendor_camera_prop:s0
 vendor.mtkcam.                                          u:object_r:vendor_camera_prop:s0
-vendor.camera.                                          u:object_r:vendor_camera_prop:s0
 ro.vendor.mtkcam.                                       u:object_r:vendor_camera_prop:s0
 
 # Display
@@ -58,7 +57,6 @@ sys.fp.                                                 u:object_r:vendor_fp_pro
  
 # VT
 persist.vendor.vt_hevc_support                          u:object_r:vendor_mtk_vendor_vt_prop:s0
-vendor.ims.vt.signalstrength.                           u:object_r:system_mtk_ims_vt_signalstrength_prop:s0
 
 # VTS
 vts.native_server.on                                    u:object_r:vts_status_prop:s0
