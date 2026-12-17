@@ -1,0 +1,16 @@
+//
+// Copyright (C) 2025 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+android_app_import {
+        name: "GalleryGo",
+        apk: "GalleryGo.apk",
+        overrides: ["Gallery2", "SnapdragonGallery", "DotGallery", "Glimpse"],
+        presigned: true,
+        dex_preopt: {
+                enabled: false,
+        },
+        product_specific: true,
+}

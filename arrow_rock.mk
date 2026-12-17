@@ -28,6 +28,10 @@ DEVICE_MAINTAINER_LINK := t.me/Asmodeus7999
 # Blur
 TARGET_SUPPORTS_BLUR := true
 
+# Dolby
+TARGET_USE_DOLBY := true
+
+
 # Device identifier. This must come after all inclusions
 PRODUCT_DEVICE := rock
 PRODUCT_NAME := arrow_rock

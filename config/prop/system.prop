@@ -1,3 +1,10 @@
+# Hardware Description
+ro.ext.maintainer=Asmodeus7999
+ro.ext.model=22071219CG      
+ro.ext.processor=Mediatek Helio G99 
+ro.ext.battery=5000
+ro.ext.camera.front=8
+ro.ext.camera.rear=50,12.5,2,2
 
 # Charger
 ro.charger.enable_suspend=true

@@ -36,6 +36,11 @@ $(call inherit-product, vendor/xiaomi/rock/rock-vendor.mk)
 # Camera
 $(call inherit-product-if-exists, vendor/xiaomi/camera/miuicamera.mk)
 
+# Gallery
+PRODUCT_PACKAGES += \
+    GalleryGo
+
+
 # Dynamic Partition
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_BUILD_SUPER_PARTITION := false

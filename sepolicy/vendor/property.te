@@ -3,7 +3,6 @@ vendor_public_prop(vendor_audioserver_prop)
 vendor_public_prop(vendor_audio_prop)
 
 # Camera
-vendor_public_prop(vendor_camera_prop)
 
 # Display
 vendor_public_prop(vendor_displayfeature_prop)

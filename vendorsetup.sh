@@ -84,4 +84,14 @@ for path in (basic_p, bsp_p):
 '
 fi
 
+# Remove SimpleCalendar/SimpleGallery bloatware from Arrow packages (GalleryGo replaces SimpleGallery)
+if [ -f vendor/arrow/config/packages.mk ] && grep -q 'SimpleCalendar' vendor/arrow/config/packages.mk; then
+    sed -i '/SimpleCalendar/d; /SimpleGallery/d' vendor/arrow/config/packages.mk
+fi
+
+# Remove duplicate Dolby DMS hwservice label from sepolicy_vndr (lunaris/dolby owns hal_dms_hwservice)
+if [ -f device/mediatek/sepolicy_vndr/basic/non_plat/hwservice_contexts ] && grep -q 'vendor\.dolby\.hardware\.dms::IDms.*dms_hwservice' device/mediatek/sepolicy_vndr/basic/non_plat/hwservice_contexts; then
+    sed -i '/vendor\.dolby\.hardware\.dms::IDms/d' device/mediatek/sepolicy_vndr/basic/non_plat/hwservice_contexts
+fi
+
 echo -e "\033[32mDone go cook\033[0m"
