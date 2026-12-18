@@ -51,6 +51,11 @@ clone_if_missing https://github.com/picasso09/android_hardware_lineage_compat li
 # Sepolicy
 clone_if_missing https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr lineage-23.2 device/mediatek/sepolicy_vndr
 
+# CellBroadcastService (Lineage fork, paired with CellBroadcastReceiver apps fork)
+replace_if_foreign packages/modules/CellBroadcastService "LineageOS/android_packages_modules_CellBroadcastService"
+clone_if_missing https://github.com/LineageOS/android_packages_modules_CellBroadcastService.git lineage-23.2 packages/modules/CellBroadcastService
+
+
 # Common IMS
 clone_if_missing https://github.com/MillenniumOSS/android_vendor_mediatek_ims.git sixteen-qpr2 vendor/mediatek/ims
 
