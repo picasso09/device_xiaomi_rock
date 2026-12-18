@@ -103,6 +103,9 @@ apply_patch packages/modules/Bluetooth \
 apply_patch vendor/infinity \
     "$PATCHES_DIR/0003-Strip-arm64-generated-kernel-headers.patch"
 
+apply_patch frameworks/opt/telephony \
+    "$PATCHES_DIR/0004-Fix-UICC-apps-toggle-for-MTK-RIL.patch"
+
 unset _AOSP_ROOT PATCHES_DIR
 unset -f clone_if_missing replace_if_foreign apply_patch
 

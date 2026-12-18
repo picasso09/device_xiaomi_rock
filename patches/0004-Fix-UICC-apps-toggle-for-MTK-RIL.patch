@@ -1,0 +1,95 @@
+diff --git a/src/java/com/android/internal/telephony/GsmCdmaPhone.java b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+index e3dcf92..fac97e0 100644
+--- a/src/java/com/android/internal/telephony/GsmCdmaPhone.java
++++ b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+@@ -379,6 +379,9 @@ public class GsmCdmaPhone extends Phone {
+             @Override
+             public void onUiccApplicationsEnabledChanged(int subId) {
+                 reapplyUiccAppsEnablementIfNeeded(ENABLE_UICC_APPS_MAX_RETRIES);
++                // Re-evaluate card state locally so the DB flag takes effect
++                // even if the modem ignores runtime ENABLE_UICC_APPLICATIONS.
++                mUiccController.refreshUiccCards();
+             }
+         });
+ 
+@@ -3093,7 +3096,14 @@ public class GsmCdmaPhone extends Phone {
+ 
+             case EVENT_REAPPLY_UICC_APPS_ENABLEMENT_DONE: {
+                 ar = (AsyncResult) msg.obj;
+-                if (ar == null || ar.exception == null) return;
++                if (ar == null) return;
++                if (ar.exception == null) {
++                    Pair<Boolean, Integer> successObject = (Pair) ar.userObj;
++                    if (successObject != null) {
++                        mUiccApplicationsEnabled = (Boolean) successObject.first;
++                    }
++                    return;
++                }
+                 Pair<Boolean, Integer> userObject = (Pair) ar.userObj;
+                 if (userObject == null) return;
+                 boolean expectedValue = userObject.first;
+diff --git a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
+index 4c12127..84a215f 100644
+--- a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
++++ b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
+@@ -1413,6 +1413,20 @@ public class SubscriptionManagerService extends ISub.Stub {
+         return subInfo != null && subInfo.areUiccApplicationsEnabled();
+     }
+ 
++    /**
++     * Check if UICC applications are explicitly disabled for the subscription
++     * associated with the given ICCID. Returns false if there is no matching
++     * subscription (unknown ICCID must not be treated as disabled).
++     */
++    public boolean isUiccApplicationsDisabledForIccId(String iccId) {
++        if (iccId == null) {
++            return false;
++        }
++        SubscriptionInfoInternal subInfo = mSubscriptionDatabaseManager
++                .getSubscriptionInfoInternalByIccId(getStrippedIccid(iccId));
++        return subInfo != null && !subInfo.areUiccApplicationsEnabled();
++    }
++
+     /**
+      * Get ICCID by phone id.
+      *
+diff --git a/src/java/com/android/internal/telephony/uicc/UiccController.java b/src/java/com/android/internal/telephony/uicc/UiccController.java
+index f139dc1..cc97ac1 100644
+--- a/src/java/com/android/internal/telephony/uicc/UiccController.java
++++ b/src/java/com/android/internal/telephony/uicc/UiccController.java
+@@ -1108,6 +1108,14 @@ public class UiccController extends Handler {
+         });
+     }
+ 
++    public void refreshUiccCards() {
++        for (int i = 0; i < mCis.length; i++) {
++            if (mCis[i] != null) {
++                mCis[i].getIccCardStatus(obtainMessage(EVENT_GET_ICC_STATUS_DONE, i));
++            }
++        }
++    }
++
+     private synchronized void onGetIccCardStatusDone(AsyncResult ar, Integer index) {
+         if (ar.exception != null) {
+             logel("Error getting ICC status. "
+@@ -1149,6 +1157,20 @@ public class UiccController extends Handler {
+             setUiccSlot(slotId, new UiccSlot(mContext, true));
+         }
+ 
++        // MTK RIL acks ENABLE_UICC_APPLICATIONS without toggling modem UICC apps
++        // at runtime. Honor the subscription DB flag locally by presenting
++        // applications as disabled when explicitly disabled for this ICCID.
++        if (SubscriptionManagerService.getInstance()
++                .isUiccApplicationsDisabledForIccId(status.iccid)
++                && status.mCardState == IccCardStatus.CardState.CARDSTATE_PRESENT
++                && status.mApplications != null) {
++            for (IccCardApplicationStatus app : status.mApplications) {
++                if (app != null) {
++                    app.app_state = IccCardApplicationStatus.AppState.APPSTATE_UNKNOWN;
++                }
++            }
++        }
++
+         mUiccSlots[slotId].update(mCis[index], status, index, slotId);
+ 
+         UiccCard card = mUiccSlots[slotId].getUiccCard();
