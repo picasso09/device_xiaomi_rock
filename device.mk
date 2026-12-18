@@ -36,6 +36,9 @@ $(call inherit-product, hardware/dolby/dolby.mk)
 
 # Dynamic Partition
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
+
+# Kernel LTS not listed in FCM 6 framework matrix; skip OTA kernel requirement enforcement
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 PRODUCT_BUILD_SUPER_PARTITION := false
 
 # VNDK
