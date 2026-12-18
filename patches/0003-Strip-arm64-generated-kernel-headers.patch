@@ -1,0 +1,15 @@
+diff --git a/tools/clean_headers.sh b/tools/clean_headers.sh
+index 44053a3..1153d03 100755
+--- a/tools/clean_headers.sh
++++ b/tools/clean_headers.sh
+@@ -6,3 +6,10 @@ export ANDROID_BUILD_TOP="$PWD"
+ ./bionic/libc/kernel/tools/clean_header.py -u \
+     "$1/usr/include/asm/signal.h" \
+     "$1/usr/include/asm-generic/signal.h"
++
++# Strip arm64 asm/signal headers so 32-bit arm targets use bionic headers
++rm -rf "$1/usr/include/asm" \
++       "$1/usr/include/linux/signal.h" \
++       "$1/usr/include/asm-generic/signal-defs.h"
++rm -rf "$1/usr/include/linux/byteorder" \
++       "$1/usr/include/linux/swab.h"

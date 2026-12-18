@@ -95,6 +95,9 @@ apply_patch frameworks/av \
 apply_patch packages/modules/Bluetooth \
     "$PATCHES_DIR/0002-Don-t-abort-when-failing-to-get-real-time-priority.patch"
 
+apply_patch vendor/infinity \
+    "$PATCHES_DIR/0003-Strip-arm64-generated-kernel-headers.patch"
+
 unset _AOSP_ROOT PATCHES_DIR
 unset -f clone_if_missing replace_if_foreign apply_patch
 
