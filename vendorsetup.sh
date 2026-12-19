@@ -1,5 +1,12 @@
 echo -e "\033[1;33mCloning Dependencies\033[0m"
 
+# A stale $TOP / $ANDROID_BUILD_TOP from a previously sourced tree (e.g.
+# switching between infinity and infinity17 in the same shell) makes
+# envsetup's gettop() and the _AOSP_ROOT fallback below resolve to the
+# wrong tree. Drop both so this script's tree root is detected from its own
+# location and the next envsetup re-detects $TOP cleanly.
+unset TOP ANDROID_BUILD_TOP
+
 # Always resolve paths relative to the AOSP root, not wherever the shell is.
 # $ANDROID_BUILD_TOP is set by envsetup.sh; fall back to the script's own location
 # (device/xiaomi/rock) going up 3 levels if the var isn't set yet.
@@ -97,8 +104,20 @@ apply_patch() {
 apply_patch frameworks/av \
     "$PATCHES_DIR/0001-APM-Remove-A2DP-audio-ports-from-the-primary-HAL.patch"
 
+apply_patch frameworks/av \
+    "$PATCHES_DIR/0007-Enable-Bluetooth-Variable-Latency-In-AudioFlinger.patch"
+
 apply_patch packages/modules/Bluetooth \
     "$PATCHES_DIR/0002-Don-t-abort-when-failing-to-get-real-time-priority.patch"
+
+apply_patch packages/modules/Bluetooth \
+    "$PATCHES_DIR/0005-Connect-Audio-Profiles-on-ACL-Up.patch"
+
+apply_patch packages/modules/Bluetooth \
+    "$PATCHES_DIR/0006-Force-SBC-And-Low-Latency-For-Game-Audio.patch"
+
+apply_patch hardware/interfaces \
+    "$PATCHES_DIR/0008-Allow-Low-Latency-Mode-For-Software-A2DP-Sessions.patch"
 
 apply_patch vendor/infinity \
     "$PATCHES_DIR/0003-Strip-arm64-generated-kernel-headers.patch"

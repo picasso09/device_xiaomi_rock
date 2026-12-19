@@ -1,0 +1,71 @@
+diff --git a/services/audioflinger/AudioFlinger.cpp b/services/audioflinger/AudioFlinger.cpp
+index ff472f4..46e6c9c 100644
+--- a/services/audioflinger/AudioFlinger.cpp
++++ b/services/audioflinger/AudioFlinger.cpp
+@@ -2634,6 +2634,13 @@ AudioHwDevice* AudioFlinger::loadHwModule_ll(const char *name)
+                 AudioHwDevice::AHWD_SUPPORTS_BT_LATENCY_MODES);
+     }
+ 
++    if (strcmp(name, AUDIO_HARDWARE_MODULE_ID_BLUETOOTH) == 0) {
++        // The in-tree bluetooth audio HAL implements variable latency modes,
++        // but does not report it through the legacy caps query above.
++        flags = static_cast<AudioHwDevice::Flags>(flags |
++                AudioHwDevice::AHWD_SUPPORTS_BT_LATENCY_MODES);
++    }
++
+     audio_module_handle_t handle = (audio_module_handle_t) nextUniqueId(AUDIO_UNIQUE_ID_USE_MODULE);
+     AudioHwDevice *audioDevice = new AudioHwDevice(handle, name, dev, flags);
+     if (strcmp(name, AUDIO_HARDWARE_MODULE_ID_PRIMARY) == 0) {
+diff --git a/services/audioflinger/Threads.cpp b/services/audioflinger/Threads.cpp
+index 7b54613..4b45b01 100644
+--- a/services/audioflinger/Threads.cpp
++++ b/services/audioflinger/Threads.cpp
+@@ -6662,8 +6662,10 @@ void MixerThread::setHalLatencyMode_l() {
+         // - At least one active track is either:
+         //   - a fast track with gaming usage or
+         //   - a track with acessibility usage
++        // Games commonly open fast tracks with MEDIA usage, so treat any
++        // fast track as low-latency worthy on this path.
+         for (const auto& track : mActiveTracks) {
+-            if ((track->isFastTrack() && track->attributes().usage == AUDIO_USAGE_GAME)
++            if (track->isFastTrack()
+                     || track->attributes().usage == AUDIO_USAGE_ASSISTANCE_ACCESSIBILITY) {
+                 latencyMode = AUDIO_LATENCY_MODE_LOW;
+                 break;
+@@ -6675,9 +6677,11 @@ void MixerThread::setHalLatencyMode_l() {
+         status_t status = mOutput->stream->setLatencyMode(latencyMode);
+         ALOGD("%s: thread(%d) setLatencyMode(%s) returned %d",
+                 __func__, mId, toString(latencyMode).c_str(), status);
+-        if (status == NO_ERROR) {
+-            mSetLatencyMode = latencyMode;
+-        }
++        // Record the requested mode even on failure: the HAL wrapper for the
++        // bluetooth module returns -ENOSYS for this call (the BT stack
++        // datapath is already forced into latency mode), and retrying every
++        // thread loop only adds IPC jitter and log spam.
++        mSetLatencyMode = latencyMode;
+     }
+ }
+ 
+@@ -6689,7 +6693,10 @@ void MixerThread::updateHalSupportedLatencyModes_l() {
+     std::vector<audio_latency_mode_t> latencyModes;
+     const status_t status = mOutput->stream->getRecommendedLatencyModes(&latencyModes);
+     if (status != NO_ERROR) {
+-        latencyModes.clear();
++        // Transient HAL errors (e.g. session restarting for a codec switch)
++        // must not wipe previously known modes; the next successful query
++        // (or HAL callback) recovers actual modes.
++        return;
+     }
+     if (latencyModes != mSupportedLatencyModes) {
+         ALOGD("%s: thread(%d) status %d supported latency modes: %s",
+@@ -6717,6 +6724,9 @@ void MixerThread::onRecommendedLatencyModeChanged(
+             __func__, mId, toString(modes).c_str());
+         mSupportedLatencyModes.swap(modes);
+         sendHalLatencyModesChangedEvent_l();
++        // Apply right away: waiting for the next track change can leave the
++        // thread in FREE mode for the whole session.
++        setHalLatencyMode_l();
+     }
+ }
+ 

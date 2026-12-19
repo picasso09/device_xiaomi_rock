@@ -1,0 +1,18 @@
+diff --git a/android/app/src/com/android/bluetooth/btservice/RemoteDevices.java b/android/app/src/com/android/bluetooth/btservice/RemoteDevices.java
+index 16df820..c4a73f4 100644
+--- a/android/app/src/com/android/bluetooth/btservice/RemoteDevices.java
++++ b/android/app/src/com/android/bluetooth/btservice/RemoteDevices.java
+@@ -1666,6 +1666,13 @@ public class RemoteDevices {
+                     .filter(battery -> transport == TRANSPORT_LE)
+                     .ifPresent(battery -> battery.connectIfPossible(device));
+             mAdapterService.updatePhonePolicyOnAclConnect(device);
++            // Connect classic audio profiles right away on ACL up instead of waiting for a
++            // UI client to react to ACTION_ACL_CONNECTED, which adds a broadcast
++            // round-trip delay to every reconnect.
++            if (transport == TRANSPORT_BREDR
++                    && getBondState(device) == BluetoothDevice.BOND_BONDED) {
++                mAdapterService.connectAllEnabledProfiles(device);
++            }
+             SecurityLog.writeEvent(
+                     SecurityLog.TAG_BLUETOOTH_CONNECTION,
+                     Utils.getLoggableAddress(device), /* success */

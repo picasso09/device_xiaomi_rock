@@ -1,0 +1,63 @@
+diff --git a/bluetooth/audio/utils/aidl_session/BluetoothAudioSession.cpp b/bluetooth/audio/utils/aidl_session/BluetoothAudioSession.cpp
+index 7fe1562f29..fd5321f650 100644
+--- a/bluetooth/audio/utils/aidl_session/BluetoothAudioSession.cpp
++++ b/bluetooth/audio/utils/aidl_session/BluetoothAudioSession.cpp
+@@ -92,6 +92,12 @@ void BluetoothAudioSession::OnSessionStarted(
+               << " - All LatencyModes=" << toString(latency_modes)
+               << ", AudioConfiguration=" << audio_config.toString();
+     ReportSessionStatus();
++    if (pending_latency_mode_.has_value()) {
++      LOG(INFO) << __func__ << " - applying pending latency mode "
++                << toString(*pending_latency_mode_);
++      stack_iface_->setLatencyMode(*pending_latency_mode_);
++      pending_latency_mode_.reset();
++    }
+   }
+ }
+ 
+@@ -756,7 +762,11 @@ void BluetoothAudioSession::ReportControlStatus(bool start_resp,
+ }
+ 
+ void BluetoothAudioSession::ReportLowLatencyModeAllowedChanged(bool allowed) {
+-  if (session_type_ != SessionType::A2DP_HARDWARE_OFFLOAD_ENCODING_DATAPATH) {
++  // Software encoding sessions need the same treatment: without notifying
++  // observers here, AudioFlinger never learns LOW_LATENCY is supported and
++  // the BT thread's supported modes stay empty for the whole session.
++  if (session_type_ != SessionType::A2DP_HARDWARE_OFFLOAD_ENCODING_DATAPATH &&
++      session_type_ != SessionType::A2DP_SOFTWARE_ENCODING_DATAPATH) {
+     return;
+   }
+   std::lock_guard<std::recursive_mutex> guard(mutex_);
+@@ -938,7 +948,8 @@ void BluetoothAudioSession::SetLatencyMode(const LatencyMode& latency_mode) {
+   std::lock_guard<std::recursive_mutex> guard(mutex_);
+   if (!IsSessionReadyInternal()) {
+     LOG(DEBUG) << __func__ << " - SessionType=" << toString(session_type_)
+-               << " has NO session";
++               << " has NO session, queueing latency mode";
++    pending_latency_mode_ = latency_mode;
+     return;
+   }
+ 
+diff --git a/bluetooth/audio/utils/aidl_session/BluetoothAudioSession.h b/bluetooth/audio/utils/aidl_session/BluetoothAudioSession.h
+index 023fc4d249..ff2e3fb3ef 100644
+--- a/bluetooth/audio/utils/aidl_session/BluetoothAudioSession.h
++++ b/bluetooth/audio/utils/aidl_session/BluetoothAudioSession.h
+@@ -26,6 +26,7 @@
+ 
+ #include <functional>
+ #include <mutex>
++#include <optional>
+ #include <unordered_map>
+ #include <vector>
+ 
+@@ -216,6 +217,10 @@ class BluetoothAudioSession {
+   std::unique_ptr<AudioConfiguration> audio_config_;
+   std::vector<LatencyMode> latency_modes_;
+   bool low_latency_allowed_ = true;
++  // Latency mode requested by AudioFlinger before the session was ready;
++  // applied in OnSessionStarted(). Without this, SetLatencyMode() calls
++  // racing session start are dropped and AudioFlinger retries forever.
++  std::optional<LatencyMode> pending_latency_mode_;
+ 
+   // saving those registered bluetooth_audio's callbacks
+   std::unordered_map<uint16_t, std::shared_ptr<struct PortStatusCallbacks>>

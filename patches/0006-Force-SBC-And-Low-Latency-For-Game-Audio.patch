@@ -1,0 +1,124 @@
+diff --git a/android/app/src/com/android/bluetooth/a2dp/A2dpCodecConfig.java b/android/app/src/com/android/bluetooth/a2dp/A2dpCodecConfig.java
+index 0e5ba8a..35e2145 100644
+--- a/android/app/src/com/android/bluetooth/a2dp/A2dpCodecConfig.java
++++ b/android/app/src/com/android/bluetooth/a2dp/A2dpCodecConfig.java
+@@ -235,6 +235,8 @@ class A2dpCodecConfig {
+                 && (value < BluetoothCodecConfig.CODEC_PRIORITY_HIGHEST)) {
+             mA2dpSourceCodecPrioritySbc = value;
+         }
++        // Always prefer SBC for low-latency A2DP output.
++        mA2dpSourceCodecPrioritySbc = BluetoothCodecConfig.CODEC_PRIORITY_HIGHEST;
+ 
+         try {
+             value =
+@@ -351,18 +353,36 @@ class A2dpCodecConfig {
+             BluetoothDevice device, boolean isLowLatency, int currentCodecType) {
+         if ((isLowLatency && currentCodecType == BluetoothCodecConfig.SOURCE_CODEC_TYPE_OPUS)
+                 || (!isLowLatency
+-                        && currentCodecType != BluetoothCodecConfig.SOURCE_CODEC_TYPE_OPUS)) {
++                        && currentCodecType != BluetoothCodecConfig.SOURCE_CODEC_TYPE_OPUS
++                        && currentCodecType != BluetoothCodecConfig.SOURCE_CODEC_TYPE_SBC)) {
++            return;
++        }
++        if (isLowLatency && currentCodecType == BluetoothCodecConfig.SOURCE_CODEC_TYPE_SBC) {
++            // Already on SBC, which is the low-latency codec config.
+             return;
+         }
+         BluetoothCodecConfig[] codecConfigArray = assignCodecConfigPriorities();
++        if (!isLowLatency && currentCodecType == BluetoothCodecConfig.SOURCE_CODEC_TYPE_SBC) {
++            // Restore the stored codec priorities when leaving low-latency mode.
++            mA2dpNativeInterface.setCodecConfigPreference(device, codecConfigArray);
++            return;
++        }
+         for (int i = 0; i < codecConfigArray.length; i++) {
+             BluetoothCodecConfig codecConfig = codecConfigArray[i];
+-            if (codecConfig.getCodecType() == BluetoothCodecConfig.SOURCE_CODEC_TYPE_OPUS) {
+-                if (isLowLatency) {
++            if (isLowLatency) {
++                // Force SBC (and disable Opus) for the low-latency datapath.
++                if (codecConfig.getCodecType() == BluetoothCodecConfig.SOURCE_CODEC_TYPE_SBC) {
+                     codecConfig.setCodecPriority(BluetoothCodecConfig.CODEC_PRIORITY_HIGHEST);
+-                } else {
++                } else if (
++                        codecConfig.getCodecType()
++                                == BluetoothCodecConfig.SOURCE_CODEC_TYPE_OPUS) {
+                     codecConfig.setCodecPriority(BluetoothCodecConfig.CODEC_PRIORITY_DISABLED);
++                } else {
++                    codecConfigArray[i] = null;
+                 }
++            } else if (
++                    codecConfig.getCodecType() == BluetoothCodecConfig.SOURCE_CODEC_TYPE_OPUS) {
++                codecConfig.setCodecPriority(BluetoothCodecConfig.CODEC_PRIORITY_DISABLED);
+             } else {
+                 codecConfigArray[i] = null;
+             }
+diff --git a/system/audio_bluetooth_hw/device_port_proxy.cc b/system/audio_bluetooth_hw/device_port_proxy.cc
+index 57c205e..3357940 100644
+--- a/system/audio_bluetooth_hw/device_port_proxy.cc
++++ b/system/audio_bluetooth_hw/device_port_proxy.cc
+@@ -556,11 +556,11 @@ static LatencyMode hidl_latency_mode_to_aidl(audio_latency_mode_t mode) {
+ }
+ 
+ bool BluetoothAudioPortAidl::SetLatencyMode(audio_latency_mode_t mode) {
+-  if (!in_use()) {
+-    return false;
+-  }
+-
+-  LOG(INFO) << __func__ << ": session_type=" << toString(session_type_) << ", mode=" << mode;
++  // Forward even when no session is registered yet: the session queues the
++  // mode and applies it at session start. Returning false here makes
++  // AudioFlinger retry setLatencyMode() every thread loop indefinitely.
++  LOG(INFO) << __func__ << ": session_type=" << toString(session_type_) << ", mode=" << mode
++            << ", in_use=" << in_use();
+ 
+   BluetoothAudioSessionControl::SetLatencyMode(session_type_, hidl_latency_mode_to_aidl(mode));
+ 
+diff --git a/system/audio_hal_interface/aidl/a2dp/a2dp_encoding_aidl.cc b/system/audio_hal_interface/aidl/a2dp/a2dp_encoding_aidl.cc
+index b12b695..076a21f 100644
+--- a/system/audio_hal_interface/aidl/a2dp/a2dp_encoding_aidl.cc
++++ b/system/audio_hal_interface/aidl/a2dp/a2dp_encoding_aidl.cc
+@@ -135,7 +135,7 @@ A2dpTransport::A2dpTransport(SessionType sessionType)
+   remote_delay_report_ = 0;
+ }
+ 
+-Status A2dpTransport::StartRequest(bool is_low_latency) {
++Status A2dpTransport::StartRequest(bool /*is_low_latency*/) {
+   // Check if a previous Start request is ongoing.
+   if (a2dp_pending_cmd_ == A2DP_CTRL_CMD_START) {
+     log::warn("unable to start stream: already pending");
+@@ -150,7 +150,9 @@ Status A2dpTransport::StartRequest(bool is_low_latency) {
+ 
+   log::info("");
+ 
+-  auto status = stream_callbacks_->StartStream(is_low_latency);
++  // Always request low-latency mode: the @7.0 Audio HAL does not support
++  // latency-mode negotiation (-ENOSYS), so is_low_latency is always false.
++  auto status = stream_callbacks_->StartStream(true);
+   a2dp_pending_cmd_ = status == Status::PENDING ? A2DP_CTRL_CMD_START : A2DP_CTRL_CMD_NONE;
+ 
+   return status;
+@@ -238,7 +240,9 @@ std::unique_ptr<::bluetooth::audio::aidl::a2dp::ProviderInfo> provider_info;
+ // initialized
+ uint16_t remote_delay = 0;
+ 
+-bool is_low_latency_mode_allowed = false;
++// Default to allowing low latency mode so start_session() always advertises
++// LOW_LATENCY to AudioFlinger; set_low_latency_mode_allowed() keeps it forced.
++bool is_low_latency_mode_allowed = true;
+ 
+ }  // namespace
+ 
+@@ -534,8 +538,11 @@ void set_remote_delay(uint16_t delay_report) {
+ }
+ 
+ // Set low latency buffer mode allowed or disallowed
+-void set_low_latency_mode_allowed(bool allowed) {
+-  is_low_latency_mode_allowed = allowed;
++// Always allow low latency mode: AudioFlinger only requests it for fast
++// USAGE_GAME tracks when the HAL advertises it, and the audioserver-side
++// policy never grants it on this path, leaving BT output at full latency.
++void set_low_latency_mode_allowed(bool /*allowed*/) {
++  is_low_latency_mode_allowed = true;
+   if (!is_hal_enabled()) {
+     log::error("BluetoothAudio HAL is not enabled");
+     return;
