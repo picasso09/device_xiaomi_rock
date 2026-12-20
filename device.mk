@@ -338,9 +338,8 @@ PRODUCT_PACKAGES += \
 PRODUCT_AAPT_CONFIG := normal
 PRODUCT_AAPT_PREF_CONFIG := xxxhdpi
 
-# Google camera
-PRODUCT_PACKAGES += \
-    GoogleCameraGo
+# MiuiCamera
+$(call inherit-product-if-exists, vendor/xiaomi/camera/miuicamera.mk)
 
 # Google PDF
 PRODUCT_PACKAGES += \

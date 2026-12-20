@@ -42,6 +42,9 @@ clone_if_missing https://github.com/Asmodeus7999/kernel_xiaomi_rock 6.12 kernel/
 
 # Vendor
 clone_if_missing https://github.com/Asmodeus7999/proprietary_vendor_xiaomi_rock lineage-23.2 vendor/xiaomi/rock
+
+# MiuiCamera
+clone_if_missing https://github.com/Asmodeus7999/vendor_xiaomi_camera-rock lineage-23.2 vendor/xiaomi/camera
 # Widevine blobs need protobuf 3.9.1 compat. Infinity excludes the original from bp scanning,
 # so ship a copy inside the vendor tree (safe to run repeatedly)
 if [ -d "$_AOSP_ROOT/prebuilts/misc/protobuf_vendorcompat" ] && [ ! -d "$_AOSP_ROOT/vendor/xiaomi/rock/protobuf_vendorcompat" ]; then
@@ -52,8 +55,8 @@ fi
 replace_if_foreign hardware/mediatek "picasso09/android_hardware_mediatek"
 clone_if_missing https://github.com/picasso09/android_hardware_mediatek lineage-23.2 hardware/mediatek
 clone_if_missing https://github.com/LineageOS/android_hardware_xiaomi lineage-23.2 hardware/xiaomi
-replace_if_foreign hardware/lineage/compat "picasso09/android_hardware_lineage_compat"
-clone_if_missing https://github.com/picasso09/android_hardware_lineage_compat lineage-23.2 hardware/lineage/compat
+replace_if_foreign hardware/lineage/compat "Asmodeus7999/android_hardware_lineage_compat"
+clone_if_missing https://github.com/Asmodeus7999/android_hardware_lineage_compat lineage-23.2 hardware/lineage/compat
 
 # Sepolicy
 clone_if_missing https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr lineage-23.2 device/mediatek/sepolicy_vndr
