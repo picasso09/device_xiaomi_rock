@@ -22,6 +22,11 @@
         <library name="loudness_enhancer" path="libldnhncr.so"/>
         <library name="dynamics_processing" path="libdynproc.so"/>
         <library name="pre_processing" path="libaudiopreprocessing.so"/>
+        <!-- DOLBY START -->
+        <library name="proxy" path="libeffectproxy.so"/>
+        <library name="dap_sw" path="libswdap_v3_6.so"/>
+        <library name="dap_hw" path="libswdap_v3_6.so"/>
+        <!-- DOLBY END -->
     </libraries>
 
     <!-- list of effects to load.
@@ -62,6 +67,9 @@
         <effect name="aec" library="pre_processing" uuid="bb392ec0-8d4d-11e0-a896-0002a5d5c51b"/>
         <effect name="ns" library="pre_processing" uuid="c06c8400-8e06-11e0-9cb6-0002a5d5c51b"/>
         <effect name="agc" library="pre_processing" uuid="aa8130e0-66fc-11e0-bad0-0002a5d5c51b"/>
+        <!-- DOLBY START -->
+        <effect name="dap" library="dap_sw" uuid="6ab06da4-c516-4611-8166-452799218539"/>
+        <!-- DOLBY END -->
     </effects>
 
     <!-- Audio pre processor configurations.
