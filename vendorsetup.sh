@@ -94,4 +94,30 @@ if [ -f device/mediatek/sepolicy_vndr/basic/non_plat/hwservice_contexts ] && gre
     sed -i '/vendor\.dolby\.hardware\.dms::IDms/d' device/mediatek/sepolicy_vndr/basic/non_plat/hwservice_contexts
 fi
 
+# Apply rock patches (backported from Infinity-X for A13)
+PATCHES_DIR="$(pwd)/device/xiaomi/rock/patches"
+apply_patch() {
+    local repo_rel="$1"
+    local patch="$2"
+    local repo="$(pwd)/$repo_rel"
+    if [ ! -d "$repo" ]; then
+        echo -e "  \033[31mMissing repo:\033[0m $repo_rel — skipping $(basename "$patch")"
+        return
+    fi
+    if [ ! -f "$patch" ]; then
+        echo -e "  \033[31mMissing patch file:\033[0m $patch"
+        return
+    fi
+    if git -C "$repo" apply --check --reverse "$patch" &>/dev/null; then
+        echo -e "  \033[33mAlready applied:\033[0m $(basename "$patch")"
+    elif git -C "$repo" apply --check "$patch" &>/dev/null; then
+        git -C "$repo" apply "$patch"
+        echo -e "  \033[32mApplied:\033[0m $(basename "$patch")"
+    else
+        echo -e "  \033[31mFailed (conflicts?):\033[0m $(basename "$patch")"
+        git -C "$repo" apply "$patch" 2>&1 | sed 's/^/    /'
+    fi
+}
+apply_patch frameworks/opt/telephony "$PATCHES_DIR/0001-Fix-UICC-apps-toggle-for-MTK-RIL.patch"
+
 echo -e "\033[32mDone go cook\033[0m"

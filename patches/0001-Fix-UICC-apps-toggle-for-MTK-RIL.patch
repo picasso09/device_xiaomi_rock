@@ -1,0 +1,160 @@
+From: Asmodeus7999 <udgarch79@proton.me>
+Subject: [PATCH] rock: fix UICC apps toggle for MTK RIL (A13 backport)
+
+Backport of Infinity 0004 to A13: honor subscription DB flag locally.
+MTK RIL acks ENABLE_UICC_APPLICATIONS without toggling modem UICC apps.
+Accept HIDL 1.5/1.6 stacks in canToggle gate (AIDL RadioSimProxy may be
+empty), complete enableUiccApplications callback when SIM proxy is empty,
+refresh cards on setting change / successful reapply, and re-add the DB
+slot on LOADED after NOT_READY (sIccId no-SIM sentinel "") so re-enabling
+unmasks apps without reboot.
+---
+diff --git a/src/java/com/android/internal/telephony/GsmCdmaPhone.java b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+index e865f18..3820e80 100644
+--- a/src/java/com/android/internal/telephony/GsmCdmaPhone.java
++++ b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+@@ -3343,11 +3343,25 @@ public class GsmCdmaPhone extends Phone {
+             // Intentional falling through.
+             case EVENT_UICC_APPS_ENABLEMENT_SETTING_CHANGED:
+                 reapplyUiccAppsEnablementIfNeeded(ENABLE_UICC_APPS_MAX_RETRIES);
++                // Re-evaluate card state locally so the DB flag takes effect
++                // even if the modem ignores runtime ENABLE_UICC_APPLICATIONS.
++                mUiccController.refreshUiccCards();
+                 break;
+ 
+             case EVENT_REAPPLY_UICC_APPS_ENABLEMENT_DONE: {
+                 ar = (AsyncResult) msg.obj;
+-                if (ar == null || ar.exception == null) return;
++                if (ar == null) return;
++                if (ar.exception == null) {
++                    Pair<Boolean, Integer> successObject = (Pair) ar.userObj;
++                    if (successObject != null) {
++                        mUiccApplicationsEnabled = (Boolean) successObject.first;
++                    }
++                    // Refresh card status so apps masked as UNKNOWN while
++                    // disabled are re-presented when re-enabled (MTK RIL
++                    // acks without modem toggle, no status change arrives).
++                    mUiccController.refreshUiccCards();
++                    break;
++                }
+                 Pair<Boolean, Integer> userObject = (Pair) ar.userObj;
+                 if (userObject == null) return;
+                 boolean expectedValue = userObject.first;
+diff --git a/src/java/com/android/internal/telephony/RIL.java b/src/java/com/android/internal/telephony/RIL.java
+index 0c1b7cd..36927f5 100644
+--- a/src/java/com/android/internal/telephony/RIL.java
++++ b/src/java/com/android/internal/telephony/RIL.java
+@@ -4669,7 +4669,13 @@ public class RIL extends BaseCommands implements CommandsInterface {
+     @Override
+     public void enableUiccApplications(boolean enable, Message result) {
+         RadioSimProxy simProxy = getRadioServiceProxy(RadioSimProxy.class, result);
+-        if (simProxy.isEmpty()) return;
++        if (simProxy.isEmpty()) {
++            if (result != null) {
++                AsyncResult.forMessage(result, null, null);
++                result.sendToTarget();
++            }
++            return;
++        }
+         if (mRadioVersion.greaterOrEqual(RADIO_HAL_VERSION_1_5)) {
+             RILRequest rr = obtainRequest(RIL_REQUEST_ENABLE_UICC_APPLICATIONS, result,
+                     mRILDefaultWorkSource);
+@@ -4732,8 +4738,16 @@ public class RIL extends BaseCommands implements CommandsInterface {
+      */
+     @Override
+     public boolean canToggleUiccApplicationsEnablement() {
+-        return !getRadioServiceProxy(RadioSimProxy.class, null).isEmpty()
+-                && mRadioVersion.greaterOrEqual(RADIO_HAL_VERSION_1_5);
++        // MTK HIDL radio HAL (1.5/1.6) implements enableUiccApplications via
++        // IRadioSim HIDL; the AIDL RadioSimProxy may stay empty on HIDL-only
++        // stacks, which would incorrectly gate off the Use SIM toggle.
++        // Fall back to HAL version + legacy IRadio proxy presence.
++        boolean simProxyOk = !getRadioServiceProxy(RadioSimProxy.class, null).isEmpty();
++        if (!simProxyOk && mRadioVersion.greaterOrEqual(RADIO_HAL_VERSION_1_5)
++                && getRadioProxy(null) != null) {
++            return true;
++        }
++        return simProxyOk && mRadioVersion.greaterOrEqual(RADIO_HAL_VERSION_1_5);
+     }
+ 
+     @Override
+diff --git a/src/java/com/android/internal/telephony/SubscriptionController.java b/src/java/com/android/internal/telephony/SubscriptionController.java
+index 48ea4a3..5ba7452 100644
+--- a/src/java/com/android/internal/telephony/SubscriptionController.java
++++ b/src/java/com/android/internal/telephony/SubscriptionController.java
+@@ -2483,6 +2483,19 @@ public class SubscriptionController extends ISub.Stub {
+         return result;
+     }
+ 
++    /**
++     * Check if UICC applications are explicitly disabled for the subscription
++     * associated with the given ICCID. Returns false if there is no matching
++     * subscription (unknown ICCID must not be treated as disabled).
++     */
++    public boolean isUiccApplicationsDisabledForIccId(String iccId) {
++        if (iccId == null) {
++            return false;
++        }
++        SubscriptionInfo info = getSubInfoForIccId(IccUtils.stripTrailingFs(iccId));
++        return info != null && !info.areUiccApplicationsEnabled();
++    }
++
+     /**
+      * Set uicc applications being enabled or disabled.
+      * @param enabled whether uicc applications are enabled or disabled.
+diff --git a/src/java/com/android/internal/telephony/SubscriptionInfoUpdater.java b/src/java/com/android/internal/telephony/SubscriptionInfoUpdater.java
+index 60f9a62..08ab9ca 100644
+--- a/src/java/com/android/internal/telephony/SubscriptionInfoUpdater.java
++++ b/src/java/com/android/internal/telephony/SubscriptionInfoUpdater.java
+@@ -540,7 +540,10 @@ public class SubscriptionInfoUpdater extends Handler {
+         }
+ 
+         // Call updateSubscriptionInfoByIccId() only if was not done earlier from SIM READY event
+-        if (sIccId[phoneId] == null) {
++        if (sIccId[phoneId] == null || ICCID_STRING_FOR_NO_SIM.equals(sIccId[phoneId])) {
++            // UICC apps re-enable goes NOT_READY -> LOADED without READY, leaving
++            // sIccId at the no-SIM sentinel. Mirror handleSimReady/handleSimLocked
++            // hot-plug reset so the slot index is re-added on LOADED as well.
+             sIccId[phoneId] = IccUtils.stripTrailingFs(records.getFullIccId());
+ 
+             updateSubscriptionInfoByIccId(phoneId, true /* updateEmbeddedSubs */);
+diff --git a/src/java/com/android/internal/telephony/uicc/UiccController.java b/src/java/com/android/internal/telephony/uicc/UiccController.java
+index 70cfce0..7de8e44 100644
+--- a/src/java/com/android/internal/telephony/uicc/UiccController.java
++++ b/src/java/com/android/internal/telephony/uicc/UiccController.java
+@@ -739,6 +739,14 @@ public class UiccController extends Handler {
+         }
+     }
+ 
++    public void refreshUiccCards() {
++        for (int i = 0; i < mCis.length; i++) {
++            if (mCis[i] != null) {
++                mCis[i].getIccCardStatus(obtainMessage(EVENT_GET_ICC_STATUS_DONE, i));
++            }
++        }
++    }
++
+     private synchronized void onGetIccCardStatusDone(AsyncResult ar, Integer index) {
+         if (ar.exception != null) {
+             Rlog.e(LOG_TAG,"Error getting ICC status. "
+@@ -785,6 +793,20 @@ public class UiccController extends Handler {
+             mUiccSlots[slotId] = new UiccSlot(mContext, true);
+         }
+ 
++        // MTK RIL acks ENABLE_UICC_APPLICATIONS without toggling modem UICC apps
++        // at runtime. Honor the subscription DB flag locally by presenting
++        // applications as disabled when explicitly disabled for this ICCID.
++        if (com.android.internal.telephony.SubscriptionController.getInstance()
++                .isUiccApplicationsDisabledForIccId(status.iccid)
++                && status.mCardState == IccCardStatus.CardState.CARDSTATE_PRESENT
++                && status.mApplications != null) {
++            for (IccCardApplicationStatus app : status.mApplications) {
++                if (app != null) {
++                    app.app_state = IccCardApplicationStatus.AppState.APPSTATE_UNKNOWN;
++                }
++            }
++        }
++
+         mUiccSlots[slotId].update(mCis[index], status, index, slotId);
+ 
+         UiccCard card = mUiccSlots[slotId].getUiccCard();
